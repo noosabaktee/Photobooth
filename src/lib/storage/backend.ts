@@ -24,3 +24,8 @@ export interface Backend {
     kind?: "file" | "folder",
   ): Promise<{ viewUrl: string; downloadUrl: string | null }>;
 }
+
+export type FrameStorage = Pick<
+  Backend,
+  "list" | "read" | "create" | "update" | "remove"
+>;

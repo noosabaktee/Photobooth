@@ -11,7 +11,7 @@ Revisi boomerang: hasil kini PNG + MP4 dalam satu folder sesi. [13_BOOMERANG.md]
 | Kolase + video setelah upload     | Google Drive `photos/<session>/`      | **Ya** sampai folder dihapus operator  | Siapa pun yang punya link folder          |
 | Pose edit untuk encode MP4        | Browser → OS temp server privat       | Sementara sampai proses selesai/gagal  | Proses encoder                            |
 | MP4 sebelum simpan Drive          | Browser memory                        | Tidak setelah refresh                  | Guest                                     |
-| Frame PNG, thumbnail, config JSON | Google Drive `frames/`                | Ya                                     | Admin; published asset via proxy ke guest |
+| Frame PNG, thumbnail, config JSON | Disk privat website `frames/`         | Ya                                     | Admin; published asset via proxy ke guest |
 | QR layar / PNG / MP4              | Browser memory / PNG dan MP4 di Drive | Layar tidak; PNG/MP4 ya sampai dihapus | Guest / siapa pun yang punya link         |
 | Admin password hash               | Server environment                    | Ya di hosting secret                   | Operator/backend                          |
 | Admin session cookie              | Browser cookie, signed HttpOnly       | Sementara sampai expired               | Admin browser                             |

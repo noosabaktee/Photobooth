@@ -1,5 +1,7 @@
-import { beforeAll, beforeEach, it, expect, vi } from "vitest";
-import { readFile } from "node:fs/promises";
+import { afterAll, beforeAll, beforeEach, it, expect, vi } from "vitest";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import argon2 from "argon2";
 import sharp from "sharp";
 import { encodeBoomerang } from "@/lib/video-server";
@@ -21,6 +23,7 @@ import {
   GET as adminDetail,
 } from "@/app/api/admin/frames/[id]/route";
 import { GET as publicDetail } from "@/app/api/frames/[id]/route";
+import { GET as publicAsset } from "@/app/api/frames/[id]/asset/[kind]/route";
 import { POST as photo } from "@/app/api/photos/route";
 import { SESSION_COOKIE, signSession } from "@/lib/auth";
 import {
@@ -28,10 +31,27 @@ import {
   PUT as updateSettings,
 } from "@/app/api/admin/settings/route";
 import { GET as publicSettings } from "@/app/api/settings/route";
-import { repository, backend } from "@/lib/storage";
+import { repository, frameStorage } from "@/lib/storage";
 import { SettingsRepository } from "@/lib/storage/settings";
+import { initializeLocalFrames, LocalFrameStorage } from "@/lib/storage/local";
+import { copyFrameCollection } from "@/lib/storage/migrate";
+import { MockBackend } from "@/lib/storage/mock";
+import { FrameRepository } from "@/lib/storage/repository";
 import { POST as adminPreview } from "@/app/api/admin/preview/route";
 import seeds from "../examples/starter-frames/starter-frames.json";
+
+let dataRoot: string;
+const previousRoot = process.env.PHOTOBOOTH_DATA_DIR;
+afterAll(async () => {
+  if (previousRoot === undefined) delete process.env.PHOTOBOOTH_DATA_DIR;
+  else process.env.PHOTOBOOTH_DATA_DIR = previousRoot;
+  if (
+    dataRoot &&
+    path.dirname(path.resolve(dataRoot)) === path.resolve(tmpdir()) &&
+    path.basename(dataRoot).startsWith("photobooth-routes-")
+  )
+    await rm(dataRoot, { recursive: true, force: true });
+});
 
 it("unsaved result previews require admin/origin and validate image dimensions", async () => {
   expect((await adminPreview(json("/", {}))).status).toBe(401);
@@ -86,6 +106,8 @@ it("unsaved result previews require admin/origin and validate image dimensions",
   ).toBe(400);
 }, 30000);
 beforeAll(async () => {
+  dataRoot = await mkdtemp(path.join(tmpdir(), "photobooth-routes-"));
+  process.env.PHOTOBOOTH_DATA_DIR = dataRoot;
   process.env.STORAGE_MODE = "mock";
   process.env.ADMIN_SESSION_SECRET =
     "route-test-secret-only-12345678901234567890123456789";
@@ -101,12 +123,66 @@ beforeAll(async () => {
   movie = await encodeBoomerang(frames);
 }, 60000);
 beforeEach(() => jar.clear());
+
+it("Drive result mode loads booth settings and the actual published PNG without OAuth", async () => {
+  vi.stubEnv("STORAGE_MODE", "google-drive");
+  vi.stubEnv("GOOGLE_CLIENT_ID", undefined);
+  vi.stubEnv("GOOGLE_CLIENT_SECRET", undefined);
+  try {
+    const settings = await publicSettings();
+    expect(settings.status).toBe(200);
+    const { frame } = await settings.json();
+    const response = await publicAsset(
+      new Request(`http://localhost:3000${frame.overlayUrl}`),
+      {
+        params: Promise.resolve({ id: frame.id, kind: "overlay" }),
+      },
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("image/png");
+    expect(Buffer.from(await response.arrayBuffer())).toEqual(
+      await readFile(`examples/starter-frames/${seeds.frames[0].overlayPath}`),
+    );
+  } finally {
+    vi.unstubAllEnvs();
+  }
+}, 15000);
 const json = (path: string, body: unknown, origin = "http://localhost:3000") =>
   new Request(`http://localhost:3000${path}`, {
     method: "POST",
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+
+it("legacy import preserves the active frame and overlay bytes across repository instances", async () => {
+  const source = await MockBackend.seeded();
+  const [first, selected] = await new FrameRepository(source).list();
+  await new SettingsRepository(source).save({
+    expectedRevision: 0,
+    scanSeconds: 42,
+    activeFrameId: selected.id,
+  });
+  const root = path.join(dataRoot, "migration");
+  const transfer = (target: LocalFrameStorage) =>
+    copyFrameCollection(source, target);
+  await initializeLocalFrames(root, transfer, false);
+  await expect(initializeLocalFrames(root, transfer, false)).rejects.toThrow(
+    "sudah ada",
+  );
+  const disk = new LocalFrameStorage(path.join(root, "frames"));
+  expect(await new SettingsRepository(disk).get()).toMatchObject({
+    scanSeconds: 42,
+    activeFrameId: selected.id,
+  });
+  const localRepo = new FrameRepository(disk);
+  expect(await localRepo.get(first.id)).toMatchObject({
+    revision: first.revision,
+  });
+  expect(
+    (await localRepo.asset(selected.id, "overlay", selected.overlay.version))
+      .bytes,
+  ).toEqual(await source.read(selected.overlay.fileId));
+}, 15000);
 it("settings writes require admin, allowed origin, valid bounds and current revision", async () => {
   expect((await adminSettings()).status).toBe(401);
   expect((await updateSettings(json("/", {}))).status).toBe(401);
@@ -141,7 +217,7 @@ it("settings writes require admin, allowed origin, valid bounds and current revi
 it("active template settings return only published public data and stop when the selected template is unpublished", async () => {
   const repo = await repository();
   const frame = (await repo.list())[1];
-  const settings = new SettingsRepository(await backend());
+  const settings = new SettingsRepository(await frameStorage());
   jar.set(SESSION_COOKIE, await signSession());
   const current = await settings.get();
   const saved = await updateSettings(

@@ -4,6 +4,7 @@ const config: NextConfig = {
   devIndicators: false,
   turbopack: { root: process.cwd() },
   outputFileTracingRoot: process.cwd(),
+  outputFileTracingExcludes: { "/*": [".photobooth-data/**", ".qa/**"] },
   serverExternalPackages: [
     "sharp",
     "argon2",

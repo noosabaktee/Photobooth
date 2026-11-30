@@ -6,11 +6,11 @@ Kamera live dan jepretan juga landscape: permintaan kamera ideal 1920 x 1080 (16
 
 Peserta membuka `/` atau `/booth` dan langsung masuk layar ambil foto tanpa landing, galeri pilihan frame atau navbar atas. Booth mengambil template aktif dan durasi scan dari `GET /api/settings`, memuat snapshot overlay, lalu menunggu peserta menekan **Buka kamera** pada kunjungan pertama. Kamera hanya otomatis terbuka pada reload lanjutan setelah hasil sesi selesai (timer QR atau Foto lagi). Refresh biasa kembali menunggu Buka kamera. Izin kamera browser tetap diperlukan; Buka kamera tersedia sebagai retry jika perangkat/izin gagal. Peserta menekan **Mulai countdown**. Setelah foto terakhir, PNG + MP4 disimpan otomatis dan QR tampil. Sesudah timer admin habis (default 15 detik), media dibersihkan dan **halaman dimuat ulang**, kamera terbuka untuk peserta berikutnya. Browser tidak dapat mendeteksi apakah QR telah dipindai; pergantian peserta mengikuti timer atau tombol Foto lagi.
 
-Admin tetap menyimpan banyak template dan memilih **Template aktif booth** pada Pengaturan antrean booth, lalu **Simpan pengaturan**. Hanya template published boleh dipilih. `activeFrameId` disimpan bersama durasi dalam JSON privat Drive; tanpa database. Konfigurasi lama/null memakai template published pertama sebagai fallback eksplisit. Template aktif yang di-unpublish/arsip tidak diganti diam-diam: booth meminta operator memilih pengganti. Perubahan berlaku pada halaman/sesi berikutnya, tidak mengganti snapshot sesi yang sedang berlangsung. URL `?frame=...` dari peserta tidak memilih template.
+Admin tetap menyimpan banyak template dan memilih **Template aktif booth** pada Pengaturan antrean booth, lalu **Simpan pengaturan**. Hanya template published boleh dipilih. `activeFrameId` disimpan bersama durasi dalam JSON privat di disk server; tanpa database. Konfigurasi lama/null memakai template published pertama sebagai fallback eksplisit. Template aktif yang di-unpublish/arsip tidak diganti diam-diam: booth meminta operator memilih pengganti. Perubahan berlaku pada halaman/sesi berikutnya, tidak mengganti snapshot sesi yang sedang berlangsung. URL `?frame=...` dari peserta tidak memilih template.
 
 Spesifikasi alur di bagian ini menggantikan ketentuan landing/pilih frame/reset ke galeri pada bagian lama di bawah. Preview/loading/error/final, QR PNG/MP4, privasi memori, dan auth admin tetap mengikuti ketentuan lain.
 
-Revisi terbaru: video mengikuti tema pilihan (Vintage hitam, Gingham pink, Mint mint) dan menyediakan footer QR di bawah area pose yang mengikuti rasio slot foto template; bagian atas hanya foto, nama event/perusahaan dan keterangan berada bersama QR di bawah. Server memasang QR folder riil setelah folder dibuat, sebelum MP4 diunggah dan sharing diverifikasi. QR tetap tampil sepanjang enam detik dan sama dengan PNG/layar. `videoDataUrl` mengembalikan MP4 final yang sama persis untuk preview/download; mode mock dan fallback sebelum upload tidak mempunyai QR folder. Respons PNG + MP4 dapat sekitar 38 MiB base64; tidak boleh dicatat atau di-cache. File sementara stamping dibersihkan pada sukses/gagal.
+Revisi terbaru: video mengikuti tema pilihan (Vintage hitam, Gingham pink, Mint mint) dan menyediakan footer QR di bawah area pose yang mengikuti rasio slot foto template; bagian atas hanya foto, nama event/perusahaan dan keterangan berada bersama QR di bawah. Server memasang QR folder riil setelah folder dibuat, sebelum MP4 diunggah dan sharing diverifikasi. QR tetap tampil sepanjang enam detik dan sama dengan PNG/layar. `videoDataUrl` mengembalikan MP4 final yang sama persis untuk preview/download; mode mock dan fallback sebelum upload tidak mempunyai QR folder. Respons PNG + MP4 dapat sekitar 23 MiB base64; tidak boleh dicatat atau di-cache. File sementara stamping dibersihkan pada sukses/gagal.
 
 Revisi fitur ini menggantikan spesifikasi awal yang menyimpan satu PNG dengan QR per-file. Tidak ada database atau riwayat pengguna yang ditambahkan.
 
@@ -26,14 +26,13 @@ Revisi fitur ini menggantikan spesifikasi awal yang menyimpan satu PNG dengan QR
 
 ```text
 PHOTOBOOTH_ROOT/                  private
-  frames/                        private, unchanged
   photos/                        private
     Hoya-Hoya-YYYY-MM-DD-uuid/    anyone-with-link reader
       kolase.png
       boomerang.mp4
 ```
 
-Server membuat folder privat dan QR URL kanonis memakai ID folder dari Drive, menambahkan footer QR tanpa menimpa area kolase, lalu menunggu dua file lengkap sebelum sharing. `webViewLink` dan ACL folder/anak wajib diverifikasi sesuai ID sebelum response dikirim. PNG final yang sama dikembalikan sebagai `photoDataUrl` (JSON base64 maksimal sekitar 16 MiB). Workspace yang melarang folder publik menghasilkan error tanpa QR. Folder utama tidak dibagikan. Jangan menambahkan file sensitif lain ke folder sesi karena folder tersebut publik bagi pemilik link.
+Server membuat folder privat dan QR URL kanonis memakai ID folder dari Drive, menambahkan footer QR tanpa menimpa area kolase, lalu menunggu dua file lengkap sebelum sharing. `webViewLink` dan ACL folder/anak wajib diverifikasi sesuai ID sebelum response dikirim. PNG final yang sama dikembalikan sebagai `photoDataUrl` (PNG maksimal 1 MB sebelum base64). Workspace yang melarang folder publik menghasilkan error tanpa QR. Folder utama tidak dibagikan. Jangan menambahkan file sensitif lain ke folder sesi karena folder tersebut publik bagi pemilik link.
 
 ## Pemrosesan dan batas
 
@@ -66,7 +65,7 @@ FFPROBE_PATH=/usr/bin/ffprobe
 
 Path adalah konfigurasi operator, bukan input guest. Jika kosong, gunakan binary bundled npm. `libx264` harus tersedia. Host harus mendukung Node runtime, subprocess, writable OS temp dan request setidaknya 32 MiB. Lihat [DEPLOY](../DEPLOY.md) untuk systemd/Nginx. Deploy kode terbaru, `npm ci`, build ulang, lalu restart service.
 
-Drive tetap menggunakan scope `drive.file` dan tiga folder bootstrap yang sudah ada. Tidak perlu membuat root/frames/photos baru atau seed ulang untuk mengaktifkan hasil sesi. Hasil PNG lama tetap tersedia pada URL lamanya; hasil baru memakai QR folder.
+Drive tetap menggunakan scope `drive.file`. Folder photos lama dapat dipakai untuk hasil sesi. Bingkai dan pengaturan disimpan di disk website. Hasil PNG lama tetap tersedia pada URL lamanya; hasil baru memakai QR folder.
 
 Retensi tetap manual. Hapus/revoke sharing folder sesi untuk mengakhiri akses kedua hasil. Refresh browser tidak menghapus hasil Drive. Jika respons upload hilang, retry dapat membuat folder tambahan; tidak ada jaminan exact-once tanpa penyimpanan idempotency persisten. Rollback parsial bersifat best-effort, sehingga operator perlu memeriksa orphan jika Drive gagal saat cleanup.
 
@@ -76,6 +75,6 @@ Tes otomatis memeriksa urutan maju berulang dan durasi satu detik setiap foto da
 
 Playwright memakai kamera sintetis untuk akses kamera langsung tanpa checkbox, upload otomatis PNG + MP4, preview/download, mode demo, kegagalan/retry, timer default/khusus dan refresh. Fixture QR dipakai untuk tes layout, decode PNG unduhan dan timer; tidak membuktikan sharing Drive riil.
 
-Smoke produksi oleh operator: simpan satu sesi disposable, pastikan folder berisi PNG + MP4 saja, buka QR di perangkat/incognito tanpa akun Google, putar/download MP4, periksa root/frames/photos tetap privat, lalu hapus folder uji bila tidak diperlukan. Google Drive dapat memerlukan waktu memproses preview MP4 setelah upload; file MP4 tetap dapat di-download dari folder.
+Smoke produksi oleh operator: simpan satu sesi disposable, pastikan folder berisi PNG + MP4 saja, buka QR di perangkat/incognito tanpa akun Google, putar/download MP4, periksa root dan photos tetap privat, lalu hapus folder uji bila tidak diperlukan. Google Drive dapat memerlukan waktu memproses preview MP4 setelah upload; file MP4 tetap dapat di-download dari folder.
 
 Referensi: [FFmpeg](https://ffmpeg.org/ffmpeg.html), [folder Drive](https://developers.google.com/workspace/drive/api/guides/folder), [inheritance permission Drive](https://developers.google.com/workspace/drive/api/guides/manage-sharing).

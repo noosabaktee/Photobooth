@@ -4,19 +4,19 @@
 
 Peserta membuka `/` atau `/booth` dan langsung masuk layar ambil foto tanpa landing, galeri pilihan frame atau navbar atas. Booth mengambil template aktif dan durasi scan dari `GET /api/settings`, memuat snapshot overlay, lalu menunggu peserta menekan **Buka kamera** pada kunjungan pertama. Kamera hanya otomatis terbuka pada reload lanjutan setelah hasil sesi selesai (timer QR atau Foto lagi). Refresh biasa kembali menunggu Buka kamera. Izin kamera browser tetap diperlukan; Buka kamera tersedia sebagai retry jika perangkat/izin gagal. Peserta menekan **Mulai countdown**. Setelah foto terakhir, PNG + MP4 disimpan otomatis dan QR tampil. Sesudah timer admin habis (default 15 detik), media dibersihkan dan **halaman dimuat ulang**, kamera terbuka untuk peserta berikutnya. Browser tidak dapat mendeteksi apakah QR telah dipindai; pergantian peserta mengikuti timer atau tombol Foto lagi.
 
-Admin tetap menyimpan banyak template dan memilih **Template aktif booth** pada Pengaturan antrean booth, lalu **Simpan pengaturan**. Hanya template published boleh dipilih. `activeFrameId` disimpan bersama durasi dalam JSON privat Drive; tanpa database. Konfigurasi lama/null memakai template published pertama sebagai fallback eksplisit. Template aktif yang di-unpublish/arsip tidak diganti diam-diam: booth meminta operator memilih pengganti. Perubahan berlaku pada halaman/sesi berikutnya, tidak mengganti snapshot sesi yang sedang berlangsung. URL `?frame=...` dari peserta tidak memilih template.
+Admin tetap menyimpan banyak template dan memilih **Template aktif booth** pada Pengaturan antrean booth, lalu **Simpan pengaturan**. Hanya template published boleh dipilih. `activeFrameId` disimpan bersama durasi dalam JSON privat di disk server; tanpa database. Konfigurasi lama/null memakai template published pertama sebagai fallback eksplisit. Template aktif yang di-unpublish/arsip tidak diganti diam-diam: booth meminta operator memilih pengganti. Perubahan berlaku pada halaman/sesi berikutnya, tidak mengganti snapshot sesi yang sedang berlangsung. URL `?frame=...` dari peserta tidak memilih template.
 
 Spesifikasi alur di bagian ini menggantikan ketentuan landing/pilih frame/reset ke galeri pada bagian lama di bawah. Preview/loading/error/final, QR PNG/MP4, privasi memori, dan auth admin tetap mengikuti ketentuan lain.
 
 Preview pilih frame, kartu admin dan preview builder kini menampilkan proporsi/desain hasil lengkap, termasuk penanda non-scannable AREA QR. Tidak ada link/QR palsu sebelum folder sesi tersedia. PNG hasil, video MP4 dan QR layar memakai URL folder yang sama; MP4 mengikuti tema frame dan QR tampil sepanjang enam detik. Preview/download MP4 menggunakan byte final yang sama dengan Drive. Tema custom tanpa identitas seed memakai kartu video mint sebagai default.
 
-Seluruh bagian bawah hasil cetak mengikuti tema badan frame: Vintage hitam dengan perforasi film, Gingham kotak-kotak pink dan Mint mint. Tidak ada panel hijau bersama atau kartu QR terpisah. Artwork diteruskan di belakang QR; modul putih pada Vintage dan hitam pada tema terang. Margin kosong QR tetap empat modul, dengan pola pastel berkontras rendah pada Gingham. Uji scan HP/printer sebelum acara. Renderer juga mengganti panel hijau pada hasil sesi baru yang memakai overlay seed lama; PNG hasil lama di Drive tidak diubah. Jalankan `npm run drive:seed` sekali setelah deploy untuk upgrade aset/thumbnail seed pada galeri Drive ke artwork versi baru.
+Seluruh bagian bawah hasil cetak mengikuti tema badan frame: Vintage hitam dengan perforasi film, Gingham kotak-kotak pink dan Mint mint. Tidak ada panel hijau bersama atau kartu QR terpisah. Artwork diteruskan di belakang QR; modul putih pada Vintage dan hitam pada tema terang. Margin kosong QR tetap empat modul, dengan pola pastel berkontras rendah pada Gingham. Uji scan HP/printer sebelum acara. Renderer juga mengganti panel hijau pada hasil sesi baru yang memakai overlay seed lama; PNG hasil lama di Drive tidak diubah. Untuk membawa bingkai lama dari Drive, ikuti langkah impor di DEPLOY.md.
 
-Next.js App Router + React + TypeScript strict + Tailwind. Guest tanpa akun, foto di memori browser, frame dinamis dari Google Drive, satu PNG final dan QR langsung ke viewer Drive setelah public ACL terverifikasi. **Tidak memakai database.**
+Next.js App Router + React + TypeScript strict + Tailwind. Guest tanpa akun, foto di memori browser, bingkai dinamis dari disk website, kolase PNG dan MP4 di Drive dengan QR folder terverifikasi. **Tidak memakai database.**
 
 Identitas event diatur di `src/lib/event.ts`: **Hoya-Hoya Days**, **Kalbe Morinaga Indonesia**, dan tagline “Satu tim. Banyak cerita.” Tema acara memakai hijau, putih, biru gelap serta aksen merah; ini interpretasi desain event, bukan panduan warna resmi perusahaan. Nama perusahaan berupa teks, tanpa logo perusahaan hasil rekayasa. Tiga frame demo menyertakan nama event dan perusahaan di luar area foto. File download bernama `hoya-hoya-days-kmi.png`.
 
-Jalankan `npm run frames:build` setelah mengubah identitas untuk membangun ulang PNG dan thumbnail demo. Untuk frame yang sudah ada di Drive, perbarui overlay lewat admin dan publish kembali; seed yang sudah memakai `artwork:continuous-v2` dilewati oleh `drive:seed`, sementara seed lama di-upgrade satu kali. Frame custom admin tetap mengikuti desain yang diunggah operator.
+Tiga bingkai bawaan dipasang ketika folder data baru disiapkan. Untuk mengganti desain yang sudah tersimpan, unggah ulang overlay melalui admin dan publish.
 
 ## Jalankan lokal
 
@@ -28,7 +28,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Di PowerShell gunakan `Copy-Item .env.example .env.local`. Buka http://localhost:3000. Default `STORAGE_MODE=mock`: tiga frame dalam `examples/starter-frames/` (Pink Gingham, Vintage Film dan Mint Party), masing-masing **3 foto**. Banner DEMO terlihat di booth; upload demo **tidak menyimpan foto dan tidak menghasilkan QR/link Drive**. Perubahan frame demo disimpan di memori server, hilang setelah restart. Tidak ada password admin bawaan.
+Di PowerShell gunakan `Copy-Item .env.example .env.local`. Buka http://localhost:3000. Default `STORAGE_MODE=mock`: tiga frame dalam `examples/starter-frames/` (Pink Gingham, Vintage Film dan Mint Party), masing-masing **3 foto**. Banner DEMO terlihat di booth; upload demo **tidak menyimpan foto dan tidak menghasilkan QR/link Drive**. Bingkai dan pengaturan bertahan di disk server pada kedua mode. Tidak ada password admin bawaan.
 
 ## Admin
 
@@ -46,7 +46,7 @@ Builder mendukung PNG transparan, deteksi dimensi, 1–6 slot, drag/resize sudut
 
 Setelah foto terakhir, aplikasi membuat kolase + MP4 dan langsung mengirimkannya ke Drive. Area QR melanjutkan warna dan sisi footer frame: pada seed, seluruh footer dibangun mengikuti tema badan frame. Tiga foto tidak ditutup atau digeser. QR tetap memiliki area tenang polos dan kontras. PNG di Drive, preview dan download adalah byte yang sama. Ukuran PNG bertambah tinggi; siapkan ukuran kertas/driver printer agar QR ikut tercetak, dengan QR fisik disarankan setidaknya 25 mm dan tanpa crop. Uji scan hasil cetak sebelum event. Aplikasi menyediakan PNG siap cetak, tidak mengendalikan printer atau mencetak otomatis.
 
-Saat QR tampil, timer **15 detik** dimulai lalu foto/video/QR browser dibersihkan dan layar kembali ke pilih frame. Admin dapat mengubahnya di `/admin` → **Pengaturan antrean booth** → **Durasi scan QR (detik)**, rentang 5–300 detik. Pengaturan tersimpan privat sebagai `frames/kiosk-settings.json` di Drive; mock hanya memori. Sesi baru mengambil pengaturan terbaru. File hasil Drive tetap tersedia setelah reset. Kegagalan upload tidak memulai timer; tersedia retry/download lokal. Retry setelah respons hilang masih dapat membuat folder tambahan.
+Saat QR tampil, timer **15 detik** dimulai lalu foto/video/QR browser dibersihkan dan layar kembali ke pilih frame. Admin dapat mengubahnya di `/admin` → **Pengaturan antrean booth** → **Durasi scan QR (detik)**, rentang 5–300 detik. Pengaturan tersimpan privat sebagai `frames/kiosk-settings.json` di disk server. Sesi baru mengambil pengaturan terbaru. File hasil Drive tetap tersedia setelah reset. Kegagalan upload tidak memulai timer; tersedia retry/download lokal. Retry setelah respons hilang masih dapat membuat folder tambahan.
 
 Hasil kini terdiri dari **kolase PNG + video MP4**. Video landscape 1440 × 1080, H.264/yuv420p, 30 fps, enam detik tanpa suara, masing-masing foto satu detik, urutan `1 → 2 → 3 → 1 → 2 → 3`. Preview dan download MP4 tersedia pada hasil; orientasi mirror mengikuti capture. QR membuka **folder sesi Drive** yang berisi kedua file, bukan satu file foto. Detail kontrak dan privasi: [Video MP4](docs/13_BOOMERANG.md).
 
@@ -68,16 +68,16 @@ Setup tanpa menyalin secret: unduh JSON client OAuth tipe **Web application** da
 2. Isi client ID/secret dan redirect URI di env, atau impor JSON dengan `drive:configure`. Jalankan `npm run drive:auth -- --save-env`, buka URL consent dengan akun operator. Callback memeriksa state dan menyimpan refresh token langsung ke `.env.local` tanpa mencetaknya. Tanpa `--save-env`, token dicetak untuk konfigurasi manual.
 3. Jalankan `npm run drive:bootstrap`. Script membuat/menemukan folder berlabel aplikasi, menolak folder publik/domain, lalu mencetak tiga folder IDs untuk env. Folder tetap private.
 4. Isi folder IDs, ubah `STORAGE_MODE=google-drive`, pastikan `NEXT_PUBLIC_APP_URL` sama persis dengan origin aplikasi (termasuk port), restart.
-5. Opsional `npm run drive:seed` mengimpor tiga varian tiga foto, membuat thumbnail WebP dan JSON per-frame, lalu publish. Seed yang sudah ada dikenali berdasarkan tag. Seed lama 4/6 foto diarsipkan setelah pengganti tiga foto berhasil dipublish; aset lamanya tetap disimpan. Frame custom admin tidak diubah.
+5. Untuk mengimpor koleksi lama, jalankan `npm run frames:migrate-drive` sebelum folder lokal diinisialisasi. Lihat DEPLOY.md.
 6. Tes upload disposable dan scan QR di HP/incognito sesuai [live smoke](docs/05_GOOGLE_DRIVE_SETUP.md#e-live-smoke-test-wajib-sebelum-event).
 
 Scope hanya `drive.file`; folder dibuat aplikasi. OAuth External Testing dapat memiliki refresh token berumur tujuh hari; atur publishing status sesuai kebijakan Google. Build/test tidak menjalankan upload Drive riil.
 
 ## Environment
 
-Daftar lengkap: [.env.example](.env.example). Admin membutuhkan hash Argon2id dan session secret minimal 32 byte. Drive membutuhkan client ID/secret, refresh token dan frames/photos folder IDs. Root folder ID adalah catatan operator. `NEXT_PUBLIC_APP_URL` hanya origin publik, bukan secret. Session default 8 jam, konfigurasi dibatasi 1–24 jam.
+Daftar lengkap: [.env.example](.env.example). Admin membutuhkan hash Argon2id dan session secret minimal 32 byte. Drive membutuhkan client ID/secret, refresh token, dan photos folder ID. Root folder ID adalah catatan operator. `NEXT_PUBLIC_APP_URL` hanya origin publik, bukan secret. Session default 8 jam, konfigurasi dibatasi 1–24 jam.
 
-Batas keras foto final 12 MiB, overlay 8 MiB dan 30 MP. Env `MAX_FINAL_PHOTO_BYTES`, `MAX_FRAME_OVERLAY_BYTES`, `MAX_FRAME_PIXEL_COUNT` dapat menurunkan batas. Stream aktual dibatasi sebelum parsing multipart. Foto capture diresize ke maks. 1920 px untuk mengendalikan memori.
+Batas kolase masuk ke server 12 MiB, overlay 8 MiB dan 30 MP. PNG yang diunggah ke Drive maksimal 1 MB setelah QR ditambahkan. Env `MAX_FINAL_PHOTO_BYTES`, `MAX_FRAME_OVERLAY_BYTES`, `MAX_FRAME_PIXEL_COUNT` dapat menurunkan batas. Stream aktual dibatasi sebelum parsing multipart. Foto capture diresize ke maks. 1920 px untuk mengendalikan memori.
 
 ## Verifikasi
 
@@ -108,7 +108,7 @@ ESLint 9 dipertahankan karena peer range `eslint-plugin-react` yang dipakai Next
 
 Gunakan Node server dengan HTTPS reverse proxy: `npm run build` lalu `npm start`. Proxy harus menerima multipart 32 MiB dan timeout 180 detik untuk kolase + MP4. `ffmpeg-static`/`ffprobe-static` menyediakan binary sesuai OS ketika `npm ci`; jangan memindahkan `node_modules` Windows ke Linux. Produksi Ubuntu disarankan memakai paket `ffmpeg` sistem dengan `FFMPEG_PATH=/usr/bin/ffmpeg` dan `FFPROBE_PATH=/usr/bin/ffprobe`. Encoder membutuhkan `libx264`, direktori temp writable, CPU/memori dan izin menjalankan subprocess. Serverless yang tidak mendukung ini memerlukan host Node lain. Ikuti [DEPLOY.md](DEPLOY.md). Atur origin/secrets dan WAF/rate limiting; throttle lokal bukan proteksi terdistribusi.
 
-Listing dan proxy aset memakai `no-store`, sehingga publish/unpublish berlaku pada request berikutnya. Tidak ada TTL cache pada MVP. JSON per frame menggunakan `expectedRevision`, tetapi Drive bukan atomic CAS lintas instance; operasikan dengan satu admin. Overlay lama disimpan sampai cleanup manual (maks. 100 entri versi metadata). Guest menyimpan blob sehingga tetap dapat selesai setelah unpublish.
+Listing dan proxy aset memakai `no-store`, sehingga publish/unpublish berlaku pada request berikutnya. Tidak ada TTL cache pada MVP. JSON per frame menggunakan `expectedRevision`, dan penyimpanan memakai satu direktori persisten pada satu server. Overlay lama disimpan sampai cleanup manual (maks. 100 entri versi metadata). Guest menyimpan blob sehingga tetap dapat selesai setelah unpublish.
 
 Upload Drive preallocates file ID untuk retry 429/5xx dalam request yang sama. Client membatasi satu upload aktif. Retry setelah respons jaringan hilang/restart masih bisa membuat duplikat karena tidak ada persistent idempotency store. ACL `anyone:reader` diperiksa sebelum URL dikembalikan; ini **bukan** tes HTTP incognito. Sharing gagal → tidak ada QR → cleanup best-effort dan download lokal tersedia. Logout menghapus cookie; token yang dicuri tetap berlaku sampai expiry. Rotasi secret mencabut semua sesi.
 

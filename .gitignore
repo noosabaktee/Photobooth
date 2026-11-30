@@ -8,4 +8,5 @@ playwright-report/
 test-results/
 *.tsbuildinfo
 .qa/
+.photobooth-data/
 client_secret*.json

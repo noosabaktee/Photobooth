@@ -101,9 +101,14 @@ for (const viewport of [
     ).toBeEnabled();
     await fits(page);
     await readyCamera(page);
-    await expect(
-      page.getByRole("button", { name: "Mulai countdown", exact: true }),
-    ).toBeEnabled();
+    const shutter = page.getByRole("button", {
+      name: "Mulai countdown",
+      exact: true,
+    });
+    await expect(shutter).toBeEnabled();
+    await expect(shutter).toHaveCSS("border-radius", "50%");
+    const shutterBox = await shutter.boundingBox();
+    expect(shutterBox!.width).toBeCloseTo(shutterBox!.height, 1);
     await expect(page.locator(".site-header, .gallery-panel")).toHaveCount(0);
     const cameraBox = await page.locator(".camera-viewport").boundingBox();
     expect(cameraBox!.width / cameraBox!.height).toBeCloseTo(

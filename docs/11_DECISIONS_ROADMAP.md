@@ -4,18 +4,18 @@
 
 ## Keputusan final yang berasal dari kebutuhan user
 
-| Pertanyaan                       | Keputusan                                                             |
-| -------------------------------- | --------------------------------------------------------------------- |
-| Backend?                         | Ya: Next.js Route Handlers untuk Drive & admin auth                   |
-| Database?                        | **Tidak ada** untuk MVP                                               |
-| Simpan hasil foto?               | Satu PNG final per sesi ke Google Drive via server-side API           |
-| Barcode?                         | **QR Code** yang mengarah langsung ke link file final di Google Drive |
-| QR saat close?                   | Hilang dari frontend state; tidak ada history; file Drive tetap ada   |
-| Bisa admin tambah frame?         | Ya via dashboard, upload PNG overlay + JSON slot layout ke Drive      |
-| User bisa bikin frame sendiri?   | Tidak, hanya memilih yang published admin                             |
-| Perlu redeploy untuk frame baru? | Tidak; Drive listing publik refresh/cache TTL                         |
-| Perlu login guest?               | Tidak                                                                 |
-| Login admin?                     | Ya, password hash env + signed session cookie tanpa DB                |
+| Pertanyaan                       | Keputusan                                                                |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| Backend?                         | Ya: Next.js Route Handlers untuk Drive & admin auth                      |
+| Database?                        | **Tidak ada** untuk MVP                                                  |
+| Simpan hasil foto?               | Satu PNG final per sesi ke Google Drive via server-side API              |
+| Barcode?                         | **QR Code** yang mengarah langsung ke link file final di Google Drive    |
+| QR saat close?                   | Hilang dari frontend state; tidak ada history; file Drive tetap ada      |
+| Bisa admin tambah frame?         | Ya via dashboard, upload PNG overlay dan JSON slot layout ke disk server |
+| User bisa bikin frame sendiri?   | Tidak, hanya memilih yang published admin                                |
+| Perlu redeploy untuk frame baru? | Tidak; Daftar lokal diperbarui pada request berikutnya                   |
+| Perlu login guest?               | Tidak                                                                    |
+| Login admin?                     | Ya, password hash env + signed session cookie tanpa DB                   |
 
 ## Keputusan desain yang bisa ditinjau nanti
 

@@ -16,7 +16,7 @@
     "drive:auth": "tsx scripts/google-auth.ts",
     "drive:configure": "tsx scripts/google-client.ts",
     "drive:bootstrap": "tsx scripts/drive-bootstrap.ts",
-    "drive:seed": "tsx scripts/drive-seed.ts",
+    "frames:migrate-drive": "tsx scripts/migrate-drive-frames.ts",
     "frames:build": "tsx scripts/build-starter-frames.ts"
   },
   "dependencies": {

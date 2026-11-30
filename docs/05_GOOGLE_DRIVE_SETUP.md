@@ -22,17 +22,16 @@ Panduan ini untuk mengaktifkan upload **nyata**. Tanpa kredensial, aplikasi haru
 
 ## C. Bootstrap folder Drive
 
-1. Jalankan `npm run drive:bootstrap -- --save-env`, dengan token valid. Ketiga folder ID disimpan langsung ke `.env.local`.
+1. Jalankan `npm run drive:bootstrap -- --save-env`, dengan token valid. ID root dan photos disimpan langsung ke `.env.local`.
 2. Script wajib membuat atau menemukan **folder milik aplikasi**:
 
    ```text
    PHOTOBOOTH_ROOT/
-     frames/
      photos/
    ```
 
-3. Catat output folder IDs ke `.env.local`: `GOOGLE_DRIVE_ROOT_FOLDER_ID`, `GOOGLE_DRIVE_FRAMES_FOLDER_ID`, `GOOGLE_DRIVE_PHOTOS_FOLDER_ID`.
-4. Folder `frames/` dan konfigurasi JSON sebaiknya **tetap private**. File final `photos/` individual di-share `anyone:reader` setelah upload berhasil. Jangan set keseluruhan `photos/` folder ke public kecuali benar-benar disengaja.
+3. Catat output folder IDs ke `.env.local`: `GOOGLE_DRIVE_ROOT_FOLDER_ID`, `GOOGLE_DRIVE_PHOTOS_FOLDER_ID`.
+4. Folder induk `photos/` tetap privat. Aplikasi membagikan folder sesi dengan izin `anyone:reader` setelah kedua file berhasil disimpan.
 5. `drive:bootstrap` harus idempotent (jangan membuat duplikasi folder tanpa pesan). Dalam scope `drive.file`, script tidak boleh berasumsi dapat mengelola folder yang dibuat manual dan tidak bisa diakses aplikasi.
 
 ## D. Isi env dan running
@@ -44,7 +43,6 @@ STORAGE_MODE=google-drive
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
 GOOGLE_REFRESH_TOKEN=...
-GOOGLE_DRIVE_FRAMES_FOLDER_ID=...
 GOOGLE_DRIVE_PHOTOS_FOLDER_ID=...
 ADMIN_PASSWORD_HASH=...
 ADMIN_SESSION_SECRET=...
@@ -55,14 +53,14 @@ Jalankan `npm run admin:hash` dan masukkan password minimal 6 karakter. Hash dan
 
 ## E. Live smoke test WAJIB sebelum event
 
-1. Impor tiga frame event dengan `npm run drive:seed`, atau di admin upload PNG overlay test, buat slot sesuai desain lalu publish.
+1. Pilih salah satu bingkai bawaan di admin, atau unggah PNG overlay uji, buat slot, lalu publish.
 2. Buka public page di incognito, lihat frame test.
 3. Klik Buka kamera langsung tanpa checkbox, izinkan kamera browser, lalu jalankan tiga capture → kolase natural + MP4 otomatis diproses dan disimpan. Informasi proses/retensi ada di Privasi footer.
 4. Tunggu QR, periksa countdown reset (default 15 detik, dapat diatur admin) dan simpan hasil uji sebelum waktunya habis.
 5. Pastikan satu folder sesi di `photos/` berisi tepat `kolase.png` + `boomerang.mp4`; foto mentah tidak disimpan di Drive. Folder sesi saja yang publik, folder induk dan frame tetap privat.
 6. Scan QR dengan HP akun Google yang **berbeda** atau tanpa login / incognito.
 7. Pastikan QR membuka folder dan kedua hasil dapat dibuka/diunduh; putar MP4 setelah preview Drive selesai diproses. Jika Workspace memblokir sharing folder, tampilkan error tanpa QR.
-8. Scan juga QR pada PNG yang diunduh/dicetak: harus membuka folder yang sama. Background area QR menyatu dengan footer frame; tiga foto tetap utuh. Tunggu reset timer: QR/video lokal hilang, hasil tetap di Drive. Sesi berikutnya langsung dapat membuka kamera tanpa checkbox. Ubah durasi admin, refresh admin dan mulai sesi baru untuk memeriksa persistensi. Tidak perlu bootstrap ulang. Untuk memperbarui galeri seed dengan panel hijau lama, jalankan `npm run drive:seed` satu kali; seed bertag di-upgrade ke artwork tema badan frame tanpa mengganti ID atau menyentuh foto hasil sesi.
+8. Scan juga QR pada PNG yang diunduh/dicetak: harus membuka folder yang sama. Background area QR menyatu dengan footer frame; tiga foto tetap utuh. Tunggu reset timer: QR/video lokal hilang, hasil tetap di Drive. Sesi berikutnya langsung dapat membuka kamera tanpa checkbox. Ubah durasi admin, refresh admin dan mulai sesi baru untuk memeriksa persistensi. Tidak perlu bootstrap ulang.
 9. Unpublish frame; tidak tampil pada request gallery berikutnya (implementasi saat ini menggunakan `no-store`).
 10. Hapus hasil test secara manual dari Drive untuk menghemat storage.
 

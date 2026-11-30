@@ -124,10 +124,15 @@ export function Booth({ mode }: { mode: "mock" | "google-drive" }) {
     if (step !== 3 || !result || (result.mode === "google-drive" && !qrReady))
       return;
     const deadline = Date.now() + scanSeconds * 1000;
+    let expired = false;
     const tick = () => {
+      if (expired) return;
       const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       setRemaining(left);
-      if (left === 0) resetRef.current();
+      if (left === 0) {
+        expired = true;
+        resetRef.current();
+      }
     };
     const interval = window.setInterval(tick, 200);
     document.addEventListener("visibilitychange", tick);
@@ -203,14 +208,15 @@ export function Booth({ mode }: { mode: "mock" | "google-drive" }) {
     void openCamera();
   });
   useEffect(() => {
-    if (!frame || window.history.state?.photoboothNextGuest !== true) return;
+    if (!frame || busy || window.history.state?.photoboothNextGuest !== true)
+      return;
     // A one-shot continuation of a completed session, never photo/QR storage.
     window.history.replaceState(
       { ...window.history.state, photoboothNextGuest: false },
       "",
     );
     autoOpenCamera();
-  }, [frame]);
+  }, [frame, busy]);
   async function openCamera(deviceId = device) {
     if (busy) return;
     stop();
@@ -520,7 +526,11 @@ export function Booth({ mode }: { mode: "mock" | "google-drive" }) {
         ))}
       </ol>
       <div className="booth-heading" key={step}>
-        <p className="eyebrow">{eventIdentity.name} · KMI PHOTOBOOTH</p>
+        <p className="booth-event">
+          <Camera size={15} aria-hidden="true" />
+          <span>{eventIdentity.name}</span>
+          <span>{eventIdentity.company}</span>
+        </p>
         <h1>
           {
             [
@@ -536,7 +546,7 @@ export function Booth({ mode }: { mode: "mock" | "google-drive" }) {
             ? "Template acara sedang disiapkan. Tunggu sebentar, ya."
             : step === 1
               ? camera
-                ? "Posisikan diri, lalu ketuk Mulai countdown. Foto diambil otomatis."
+                ? "Siapkan pose, lalu tekan tombol bulat di bawah kamera."
                 : "Ketuk Buka kamera untuk memulai, lalu izinkan akses kamera di browser."
               : step === 2
                 ? "Kolase dan video otomatis diproses. Tunggu sampai QR tampil."
@@ -643,12 +653,19 @@ export function Booth({ mode }: { mode: "mock" | "google-drive" }) {
                   <FlipHorizontal size={18} /> Mirror {mirror ? "on" : "off"}
                 </Button>
               </div>
-              <div className="camera-actions">
+              <div
+                className={`camera-actions${camera ? " shutter-actions" : ""}`}
+              >
                 {camera ? (
                   <>
-                    <Button onClick={() => void capture()} disabled={!!busy}>
-                      <Camera size={19} />
-                      {busy ? "Sedang foto…" : "Mulai countdown"}
+                    <Button
+                      type="button"
+                      className="camera-shutter"
+                      aria-label="Mulai countdown"
+                      onClick={() => void capture()}
+                      disabled={!!busy}
+                    >
+                      <span aria-hidden="true" />
                     </Button>
                     <Button
                       variant="secondary"
@@ -689,7 +706,7 @@ export function Booth({ mode }: { mode: "mock" | "google-drive" }) {
               )}
             </section>
             <aside className="capture-sidebar">
-              <h2>Senyum bareng, Hoya-Hoya!</h2>
+              <h2>Pose bareng timmu!</h2>
               <p>
                 Hitungan 3 detik untuk setiap foto, lalu jeda setengah detik.
                 Hasil langsung disimpan otomatis.
@@ -736,12 +753,9 @@ export function Booth({ mode }: { mode: "mock" | "google-drive" }) {
                 ))}
               </div>
               <p className="small">
-                Setelah foto terakhir, tunggu QR tampil lalu scan dengan HP.
-                Tidak ada pilihan filter.
+                Siapkan HP untuk scan QR setelah sesi selesai.
               </p>
-              <p className="small">
-                Template acara: {frame.name}. Disiapkan oleh pengelola.
-              </p>
+              <p className="small">Bingkai sesi ini · {frame.name}</p>
             </aside>
           </div>
         )}

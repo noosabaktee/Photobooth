@@ -4,7 +4,7 @@ Sumber kebenaran utama: `CODEX_PROMPT.md` dan seluruh `docs/`.
 
 1. Bangun aplikasi berjalan, bukan sekadar wireframe, pseudo-code atau penjelasan.
 2. Next.js App Router + TypeScript strict + Tailwind CSS. Gunakan paket terpelihara yang kompatibel dengan versi stabil pada saat eksekusi. Jalankan format/lint/typecheck/test/build, dan perbaiki error.
-3. **Tanpa database** untuk semua fitur. Dilarang menambah ORM, Redis, session store eksternal, Firebase / Supabase database atau database terselubung tanpa approval. JSON frame disimpan sebagai file di Google Drive.
+3. **Tanpa database** untuk semua fitur. Dilarang menambah ORM, Redis, session store eksternal, Firebase / Supabase database atau database terselubung tanpa approval. Bingkai dan pengaturan disimpan sebagai file di disk privat server. Google Drive menyimpan hasil sesi.
 4. Integrasi Drive riil hanya berjalan saat kredensial sah. Sediakan `STORAGE_MODE=mock` untuk development & tests; labeli jelas sebagai demo, jangan membuat QR Google Drive palsu.
 5. Admin auth tidak boleh client-only. Semua route mutasi frame dan detail draft dilindungi cookie sesi server-side signed, password hash, origin/CSRF checks, validasi input dan batas ukuran.
 6. Browser guest tanpa login, tanpa persistent photo history, dan tidak perlu cookie analitik. Hasil final dipublikasikan via link Drive yang benar-benar dapat dibuka tanpa login setelah izin disetel dengan sukses. Jika Drive menolak sharing publik, tampilkan error transparan; jangan tampilkan QR yang tidak berfungsi.

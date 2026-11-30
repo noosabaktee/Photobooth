@@ -9,14 +9,14 @@ import {
 } from "../schema";
 import { fail } from "../errors";
 import { validateImage, validateAlpha } from "../uploads";
-import type { Backend } from "./backend";
+import type { FrameStorage } from "./backend";
 import { renderFramePreview } from "../frame-preview";
 export class FrameRepository {
-  constructor(public backend: Backend) {}
+  constructor(public backend: FrameStorage) {}
   private async entries() {
     const files = await this.backend.list("frames");
     const entries: { fileId: string; frame: Frame }[] = [];
-    // Batches of six bound Drive reads; malformed metadata never becomes public.
+    // Bound metadata reads; malformed entries never become public.
     for (let offset = 0; offset < files.length; offset += 6) {
       const batch = await Promise.all(
         files.slice(offset, offset + 6).map(async (file) => {

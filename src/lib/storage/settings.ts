@@ -1,4 +1,4 @@
-import type { Backend } from "./backend";
+import type { FrameStorage } from "./backend";
 import {
   DEFAULT_KIOSK_SETTINGS,
   kioskSettingsSchema,
@@ -7,13 +7,13 @@ import {
 import { fail } from "../errors";
 import { FrameRepository } from "./repository";
 
-const filename = "kiosk-settings.json";
+export const SETTINGS_FILENAME = "kiosk-settings.json";
 let writes: Promise<unknown> = Promise.resolve();
 export class SettingsRepository {
-  constructor(private store: Backend) {}
+  constructor(private store: FrameStorage) {}
   private async entry() {
     const files = (await this.store.list("frames")).filter(
-      (f) => f.name === filename,
+      (f) => f.name === SETTINGS_FILENAME,
     );
     if (files.length > 1)
       fail(
@@ -63,7 +63,13 @@ export class SettingsRepository {
     });
     const bytes = Buffer.from(JSON.stringify(settings));
     if (current.fileId) await this.store.update(current.fileId, bytes);
-    else await this.store.create("frames", filename, "application/json", bytes);
+    else
+      await this.store.create(
+        "frames",
+        SETTINGS_FILENAME,
+        "application/json",
+        bytes,
+      );
     return settings;
   }
 }

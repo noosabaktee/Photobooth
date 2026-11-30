@@ -1,12 +1,18 @@
 # Deployment KMI Photobooth
 
+## Simpan bingkai di server website
+
+- Set `PHOTOBOOTH_DATA_DIR` ke direktori persisten yang bisa ditulis oleh user service `iot_gateway`, misalnya `/home/iot_gateway/photobooth-data`. Letakkan di luar checkout dan `public/`, lalu sertakan dalam backup. Default lokal adalah `.photobooth-data` dalam checkout. Jalankan satu instance penulis per direktori data.
+- Jika sudah punya bingkai di Drive, jalankan `npm run frames:migrate-drive` sebagai user service dengan `PHOTOBOOTH_DATA_DIR` yang sama sebelum menjalankan versi baru. Perintah membaca `GOOGLE_DRIVE_FRAMES_FOLDER_ID` lama dan menyalin overlay, thumbnail, versi aset, metadata, bingkai aktif, dan timer ke disk. File sumber Drive tidak berubah. Jika folder `frames/` lokal sudah ada, gunakan direktori data baru untuk impor dan arahkan service ke sana setelah berhasil. Cadangkan koleksi lokal sebelum berpindah direktori.
+- Instalasi baru otomatis menyiapkan tiga bingkai bawaan. Drive hanya memerlukan `GOOGLE_DRIVE_PHOTOS_FOLDER_ID` dan OAuth untuk hasil sesi dalam mode `google-drive`. Folder hasil lama dapat langsung dipakai tanpa bootstrap ulang.
+
 Kamera live dan jepretan juga landscape: permintaan kamera ideal 1920 x 1080 (16:9), viewport dan area foto video mengikuti rasio slot foto pada template aktif. Stream perangkat yang berbeda dipotong cover di tengah tanpa stretching, sama dengan preview; kolase PNG memakai crop slot portrait. Deploy ulang dan refresh tab booth untuk menerapkan perubahan capture.
 
 Video MP4 sesi baru memakai **landscape 1440 × 1080 (4:3)**, area foto mengikuti rasio slot template aktif (bukan rasio ultrawide tetap), tema sesuai frame dan QR folder di footer bawah tanpa menutupi pose; bagian atas hanya menampilkan foto landscape. Kolase PNG tetap portrait mengikuti slot template. Durasi video tetap enam detik/30 fps, urutan 1-2-3-1-2-3; preview/download identik dengan file Drive. File sesi lama di Drive tidak diubah. Deploy kode browser dan server bersamaan melalui build Linux baru; refresh tab booth agar pose JPEG yang dikirim sesuai validator landscape. Tidak perlu env atau seed frame baru.
 
 ## Alur booth terbaru (24 November 2026)
 
-Setelah deploy, login `/admin`, publish template yang diinginkan, lalu di **Pengaturan antrean booth** pilih **Template aktif booth**, atur durasi QR, dan klik **Simpan pengaturan**. Daftar admin tetap menyimpan banyak template. Pilihan disimpan di `frames/kiosk-settings.json` privat Drive (mock: memori); file lama tetap kompatibel. Jika belum dipilih/null, template published pertama digunakan. Jika template yang dipilih di-unpublish/arsip, pilih penggantinya di admin.
+Setelah deploy, login `/admin`, publish template yang diinginkan, lalu di **Pengaturan antrean booth** pilih **Template aktif booth**, atur durasi QR, dan klik **Simpan pengaturan**. Daftar admin tetap menyimpan banyak template. Pilihan disimpan di `frames/kiosk-settings.json` privat di disk server; file lama tetap kompatibel. Jika belum dipilih/null, template published pertama digunakan. Jika template yang dipilih di-unpublish/arsip, pilih penggantinya di admin.
 
 Buka `/` atau `/booth`: langsung layar ambil foto tanpa pemilihan frame/nav atas; pada awal penggunaan peserta menekan **Buka kamera**. Beri izin kamera sekali sesuai kebijakan browser; setelah kamera siap peserta cukup **Mulai countdown**. Setelah QR tampil selama durasi admin, halaman reload dan kamera otomatis dibuka untuk peserta berikutnya. Reload mengambil pilihan template terbaru dan menghapus foto/QR memori, tidak menghapus file Drive. Tidak mendeteksi scan HP; reset mengikuti timer atau tombol Foto lagi. Izin browser/perangkat yang menolak auto-camera tetap memerlukan tombol Buka kamera sebagai retry.
 
@@ -242,10 +248,9 @@ https://booth.todays.id/admin/login
 ```
 
 - Login admin dan periksa koleksi frame.
-- Di admin, atur **Durasi scan QR (detik)** (default 15, rentang 5–300), simpan lalu refresh admin untuk memastikan nilai bertahan. Mode Drive menyimpan `frames/kiosk-settings.json` privat.
+- Di admin, atur **Durasi scan QR (detik)** (default 15, rentang 5–300), simpan lalu refresh admin untuk memastikan nilai bertahan. Website menyimpan `frames/kiosk-settings.json` secara privat di disk server.
 - Klik Buka kamera langsung tanpa checkbox, izinkan kamera browser, ambil tiga foto, lalu pastikan upload otomatis menghasilkan PNG + MP4 tanpa panel nuansa/review. Informasi privasi tetap tersedia di footer.
 - Pindai QR dari HP tanpa login Google, unduh PNG dan pastikan seluruh bagian bawah mengikuti badan frame: Vintage hitam dengan perforasi, Gingham kotak pink, Mint mint; tidak ada panel hijau bersama. Tiga foto tetap utuh dan QR cetak dapat dipindai. Jangan crop QR; sesuaikan kertas dengan tinggi PNG baru. Aplikasi tidak mencetak otomatis.
-- Untuk galeri Drive yang masih memakai seed dengan panel hijau lama, jalankan `npm run drive:seed` satu kali setelah kode terbaru dipasang. Seed bertag yang belum memiliki `artwork:continuous-v2` di-upgrade dengan ID/revision/aset versi lama dipertahankan. Script menulis aset frame riil, tidak menyentuh foto hasil sesi. Renderer hasil baru juga memperbaiki footer overlay lama berdasarkan identitas preset. Refresh galeri setelah upgrade.
 - Setelah durasi scan habis, layar wajib kembali ke pilih frame; sesi berikutnya langsung dapat membuka kamera tanpa checkbox. File hasil di Drive tetap dapat dibuka. Error upload tidak boleh memulai reset; periksa retry/download fallback.
 - Pastikan QR pada PNG dan frame MP4 membuka folder sesi yang sama, berisi tepat `kolase.png` dan `boomerang.mp4`. Putar/unduh video: tema sesuai frame, QR tetap ada sepanjang enam detik dan tidak menutup pose. Preview galeri/admin harus serupa hasil lengkap dengan penanda AREA QR sebelum sesi. Folder utama dan frame tetap privat.
 - Respons hasil mengandung PNG + MP4 final base64 dan dapat sekitar 38 MiB; jangan cache atau log body respons di aplikasi/proxy. Batas request upload tetap 32 MiB di proxy; sesuaikan timeout untuk validasi, stamping video dan Drive.

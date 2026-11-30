@@ -33,7 +33,7 @@ export async function api(action: () => Promise<Response>) {
         : new AppError(
             503,
             "STORAGE_UNAVAILABLE",
-            "Penyimpanan belum tersedia atau kuota/izin Drive bermasalah. Coba lagi atau download lokal.",
+            "Penyimpanan belum tersedia. Coba lagi atau hubungi pengelola.",
           );
     return Response.json(
       { error: { code: error.code, message: error.message } },
