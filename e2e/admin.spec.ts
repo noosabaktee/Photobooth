@@ -49,7 +49,7 @@ test("admin logs in, builds three slots, publishes, edits, unpublishes, archives
     guest.getByRole("button", { name: "Buka kamera", exact: true }),
   ).toBeEnabled();
   await expect(
-    guest.getByText("Template acara: Vintage Film.", { exact: false }),
+    guest.getByText("Bingkai sesi ini · Vintage Film", { exact: true }),
   ).toBeVisible();
   await expect(guest.locator(".site-header, .gallery-panel")).toHaveCount(0);
   await guest.close();

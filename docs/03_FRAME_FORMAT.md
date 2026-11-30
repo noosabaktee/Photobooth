@@ -2,7 +2,7 @@
 
 Preview pilih frame, kartu admin dan preview builder kini menampilkan proporsi/desain hasil lengkap, termasuk penanda non-scannable AREA QR. Tidak ada link/QR palsu sebelum folder sesi tersedia. PNG hasil, video MP4 dan QR layar memakai URL folder yang sama; MP4 mengikuti tema frame dan QR tampil sepanjang enam detik. Preview/download MP4 menggunakan byte final yang sama dengan Drive. Tema custom tanpa identitas seed memakai kartu video mint sebagai default.
 
-Seluruh bagian bawah hasil cetak mengikuti tema badan frame: Vintage hitam dengan perforasi film, Gingham kotak-kotak pink dan Mint mint. Tidak ada panel hijau bersama atau kartu QR terpisah. Artwork diteruskan di belakang QR; modul putih pada Vintage dan hitam pada tema terang. Margin kosong QR tetap empat modul, dengan pola pastel berkontras rendah pada Gingham. Uji scan HP/printer sebelum acara. Renderer juga mengganti panel hijau pada hasil sesi baru yang memakai overlay seed lama; PNG hasil lama di Drive tidak diubah. Jalankan `npm run drive:seed` sekali setelah deploy untuk upgrade aset/thumbnail seed pada galeri Drive ke artwork versi baru.
+Seluruh bagian bawah hasil cetak mengikuti tema badan frame: Vintage hitam dengan perforasi film, Gingham kotak-kotak pink dan Mint mint. Tidak ada panel hijau bersama atau kartu QR terpisah. Artwork diteruskan di belakang QR; modul putih pada Vintage dan hitam pada tema terang. Margin kosong QR tetap empat modul, dengan pola pastel berkontras rendah pada Gingham. Uji scan HP/printer sebelum acara. Renderer juga mengganti panel hijau pada hasil sesi baru yang memakai overlay seed lama; PNG hasil lama di Drive tidak diubah. Untuk membawa bingkai lama dari Drive, ikuti langkah impor di DEPLOY.md.
 
 ## 1. Core idea
 
@@ -101,4 +101,4 @@ Remaining space is used for header/footer decoration. User photographs fill 4 ar
 
 ## 7. Template versioning & open sessions
 
-When frame changes from v1 to v2: `v1-overlay.png` remains in Drive. The guest client already selecting v1 can finish. Public gallery shows v2 after cache refresh. Do not delete `v1-overlay.png` immediately. A later cleanup tool can remove old versions after an appropriate retention period.
+When frame changes from v1 to v2: the v1 overlay remains on the server disk. The guest client already selecting v1 can finish. Public gallery shows v2 after cache refresh. Do not delete `v1-overlay.png` immediately. A later cleanup tool can remove old versions after an appropriate retention period.

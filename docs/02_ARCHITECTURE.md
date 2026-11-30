@@ -4,7 +4,7 @@
 
 Peserta membuka `/` atau `/booth` dan langsung masuk layar ambil foto tanpa landing, galeri pilihan frame atau navbar atas. Booth mengambil template aktif dan durasi scan dari `GET /api/settings`, memuat snapshot overlay, lalu menunggu peserta menekan **Buka kamera** pada kunjungan pertama. Kamera hanya otomatis terbuka pada reload lanjutan setelah hasil sesi selesai (timer QR atau Foto lagi). Refresh biasa kembali menunggu Buka kamera. Izin kamera browser tetap diperlukan; Buka kamera tersedia sebagai retry jika perangkat/izin gagal. Peserta menekan **Mulai countdown**. Setelah foto terakhir, PNG + MP4 disimpan otomatis dan QR tampil. Sesudah timer admin habis (default 15 detik), media dibersihkan dan **halaman dimuat ulang**, kamera terbuka untuk peserta berikutnya. Browser tidak dapat mendeteksi apakah QR telah dipindai; pergantian peserta mengikuti timer atau tombol Foto lagi.
 
-Admin tetap menyimpan banyak template dan memilih **Template aktif booth** pada Pengaturan antrean booth, lalu **Simpan pengaturan**. Hanya template published boleh dipilih. `activeFrameId` disimpan bersama durasi dalam JSON privat Drive; tanpa database. Konfigurasi lama/null memakai template published pertama sebagai fallback eksplisit. Template aktif yang di-unpublish/arsip tidak diganti diam-diam: booth meminta operator memilih pengganti. Perubahan berlaku pada halaman/sesi berikutnya, tidak mengganti snapshot sesi yang sedang berlangsung. URL `?frame=...` dari peserta tidak memilih template.
+Admin tetap menyimpan banyak template dan memilih **Template aktif booth** pada Pengaturan antrean booth, lalu **Simpan pengaturan**. Hanya template published boleh dipilih. `activeFrameId` disimpan bersama durasi dalam JSON privat di disk server; tanpa database. Konfigurasi lama/null memakai template published pertama sebagai fallback eksplisit. Template aktif yang di-unpublish/arsip tidak diganti diam-diam: booth meminta operator memilih pengganti. Perubahan berlaku pada halaman/sesi berikutnya, tidak mengganti snapshot sesi yang sedang berlangsung. URL `?frame=...` dari peserta tidak memilih template.
 
 Spesifikasi alur di bagian ini menggantikan ketentuan landing/pilih frame/reset ke galeri pada bagian lama di bawah. Preview/loading/error/final, QR PNG/MP4, privasi memori, dan auth admin tetap mengikuti ketentuan lain.
 
@@ -23,39 +23,39 @@ flowchart TD
   V -->|MP4 returned to browser memory| U
   R -->|final PNG + MP4 + Drive consent| API
   A[Admin browser] -->|signed session, CRUD frame| API
-  API -->|OAuth refresh token server only| G[Google Drive API]
-  G --> FR[frames folder: PNG + thumbnail + per-frame JSON]
+  API --> FR[Private local disk: overlays, thumbnails, frame JSON, settings]
+  API -->|OAuth authorization for session results| G[Google Drive API]
   G --> PH[photos private / session folder: PNG + MP4]
   API -->|real public viewUrl after share| U
   U --> QR[QR generated in browser state]
   QR --> PHONE[Phone opens shared session folder]
 ```
 
-**Important:** The diagram shows persisted templates and photos in Google Drive, not in a local database. The QR is an in-memory representation of a URL, NOT a permanent record.
+Templates persist on the server disk. Session results persist in Google Drive. The browser keeps the QR in memory for the active session.
 
 ## 2. Responsibility split
 
-| Frontend                                | Server                                   | Google Drive                      |
-| --------------------------------------- | ---------------------------------------- | --------------------------------- |
-| Camera + countdown + photos in memory   | Auth admin & cookies                     | Frame overlay assets & thumbnails |
-| Frame preview + photo strip composition | Validate request/schema/MIME/size        | One JSON config per frame         |
-| Upload otomatis + timer reset           | Files list/read/upload/update/delete     | PNG cetak + MP4 per sesi          |
-| QR generation from returned URL         | Permissions share/read verification      | Ownership, capacity & ACL         |
-| User notices & error UX                 | Sanitized errors + best-effort throttles | View/download URL                 |
+| Frontend                                | Server                                   | Google Drive               |
+| --------------------------------------- | ---------------------------------------- | -------------------------- |
+| Camera + countdown + photos in memory   | Auth admin & cookies                     | Session output files       |
+| Frame preview + photo strip composition | Validate request/schema/MIME/size        | Session folder permissions |
+| Upload otomatis + timer reset           | Files list/read/upload/update/delete     | PNG cetak + MP4 per sesi   |
+| QR generation from returned URL         | Permissions share/read verification      | Ownership, capacity & ACL  |
+| User notices & error UX                 | Sanitized errors + best-effort throttles | View/download URL          |
 
-## 3. Drive file conventions
+## 3. Storage conventions
 
-**Drive root** created on behalf of OAuth operator. `drive.file` scope works for files created/opened by the application. `frames/` contains `<frameId>.json`, `<frameId>-v1-overlay.png`, `<frameId>-v1-thumb.webp` etc. `photos/` stays private and contains session folders `Hoya-Hoya-<YYYY-MM-DD>-<uuid>/`, each with `kolase.png` and `boomerang.mp4`. Only the session folder is shared. Frame metadata JSON references immutable asset versions; no global manifest or database.
+`PHOTOBOOTH_DATA_DIR/frames` menyimpan JSON per frame, PNG, WebP, dan `kiosk-settings.json` di disk privat. Drive `photos/` berisi folder sesi dengan `kolase.png` dan `boomerang.mp4`. Hanya folder sesi yang dibagikan.
 
 ### Public gallery read
 
-1. Backend lists JSON configs in `frames/` (by controlled folder ID and `name` suffix .json / MIME).
-2. Reads & validates JSONs. Cache for e.g. 30 seconds, and invalidate on publish if supported.
+1. Backend lists per-frame JSON files in the private disk directory.
+2. Reads and validates JSON on each request.
 3. Returns only published metadata with **internal same-origin** asset URLs (server proxy). Do not expose file tokens.
 4. App reads overlay/thumbnail through restricted proxy endpoint using published config. Avoid generic `?fileId=` proxy.
 5. For admin, include drafts only after valid login.
 
-**Scaling limit:** one JSON per frame makes several Drive API reads. Acceptable for small collections and MVP. For 100s/1000s of frames, use Drive appProperties indexing, object storage/CDN or persistent indexing service. Never introduce a DB secretly.
+Gunakan satu proses aplikasi untuk menulis ke direktori persisten. Listing JSON di disk dibatasi 500 entri.
 
 ### Public photo write
 

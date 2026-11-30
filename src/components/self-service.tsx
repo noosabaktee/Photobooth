@@ -1,7 +1,14 @@
 "use client";
 
 import { useId, useRef } from "react";
-import { Check, RefreshCw, Sparkles, Download, QrCode } from "lucide-react";
+import {
+  Camera,
+  Check,
+  RefreshCw,
+  Sparkles,
+  Download,
+  QrCode,
+} from "lucide-react";
 import { Button } from "./ui/button";
 
 export function openKioskDialog(dialog: HTMLDialogElement | null) {
@@ -10,6 +17,29 @@ export function openKioskDialog(dialog: HTMLDialogElement | null) {
   // Start long dialogs at their heading, rather than scrolling to the last button.
   dialog.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
   dialog.scrollTop = 0;
+}
+
+export function BoothLoading({ message }: { message: string }) {
+  return (
+    <div className="booth-loading" role="status">
+      <div className="booth-loading-scene" aria-hidden="true">
+        <Sparkles className="booth-loading-spark" size={28} />
+        <div className="booth-loading-strip">
+          <span />
+          <span>
+            <Camera size={26} />
+          </span>
+          <span />
+        </div>
+        <Sparkles
+          className="booth-loading-spark booth-loading-spark-gold"
+          size={22}
+        />
+      </div>
+      <div className="booth-loading-track" aria-hidden="true" />
+      <p>{message}</p>
+    </div>
+  );
 }
 
 export function CaptureCountdown({

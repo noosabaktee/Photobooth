@@ -11,6 +11,34 @@ import {
 import { starterBackdrop, starterPalette } from "./starter-artwork";
 import { printLabel, printMarker, printTitle } from "./print-decoration";
 
+// Decimal MB is the published Drive limit, measured on the final file.
+export const DRIVE_PHOTO_BYTES = 1_000_000;
+
+async function fitDrivePhoto(bytes: Buffer) {
+  if (bytes.length <= DRIVE_PHOTO_BYTES) return bytes;
+
+  const { width } = await sharp(bytes).metadata();
+  let targetWidth = width;
+  let output = bytes;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const scale = Math.max(
+      0.4,
+      Math.min(0.85, Math.sqrt(DRIVE_PHOTO_BYTES / output.length) * 0.95),
+    );
+    targetWidth = Math.max(1, Math.floor(targetWidth * scale));
+    output = await sharp(bytes)
+      .resize({ width: targetWidth })
+      .png({ compressionLevel: 9 })
+      .toBuffer();
+    if (output.length <= DRIVE_PHOTO_BYTES) return output;
+  }
+  return fail(
+    413,
+    "FILE_TOO_LARGE",
+    "Kolase tidak bisa diperkecil hingga 1 MB.",
+  );
+}
+
 // Continue a flat footer band and move its original bottom cap below the QR.
 // Search only below the captured slots; custom edge-to-edge layouts append safely.
 async function footerBand(
@@ -64,7 +92,7 @@ export async function printPhoto(
 ) {
   if (!driveFolderUrl(folderUrl))
     fail(400, "INVALID_DRIVE_LINK", "Link folder tidak valid.");
-  return renderPrint(bytes, folderUrl, layout);
+  return fitDrivePhoto(await renderPrint(bytes, folderUrl, layout));
 }
 
 // An explicitly non-scannable marker, never a fabricated Drive destination.
@@ -174,7 +202,7 @@ async function renderPrint(
       ])
       .png()
       .toBuffer();
-    await validateImage(output, "image/png");
+    if (!folderUrl) await validateImage(output, "image/png");
     return output;
   }
   const footer = await sharp(bytes)
@@ -209,6 +237,6 @@ async function renderPrint(
     .composite(layers)
     .png()
     .toBuffer();
-  await validateImage(output, "image/png");
+  if (!folderUrl) await validateImage(output, "image/png");
   return output;
 }

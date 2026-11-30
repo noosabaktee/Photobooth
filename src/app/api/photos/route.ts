@@ -1,7 +1,7 @@
 import { api, fail } from "@/lib/errors";
 import { checkOrigin, throttle } from "@/lib/auth";
 import { boundedForm, PHOTO_LIMIT, validateImage } from "@/lib/uploads";
-import { backend, saveSession, storageMode } from "@/lib/storage";
+import { saveResult } from "@/lib/storage";
 import { validateVideo } from "@/lib/video-server";
 import { BOOMERANG_VIDEO_BYTES } from "@/lib/boomerang";
 import { printLayoutSchema } from "@/lib/print-layout";
@@ -63,14 +63,7 @@ export async function POST(request: Request) {
     const movie = Buffer.from(await video.arrayBuffer());
     await validateVideo(movie, video.type);
     return Response.json(
-      await saveSession(
-        await backend(),
-        storageMode(),
-        bytes,
-        photo.type,
-        movie,
-        printLayout,
-      ),
+      await saveResult(bytes, photo.type, movie, printLayout),
       { status: 201, headers: { "Cache-Control": "no-store" } },
     );
   });

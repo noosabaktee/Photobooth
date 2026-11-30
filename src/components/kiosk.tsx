@@ -131,7 +131,7 @@ export function KioskFooter() {
             <div>
               <strong>Izinkan kamera & bersiap</strong>
               <p>
-                Buka kamera, pilih Izinkan, lalu Mulai countdown. Ikuti 3–2–1
+                Buka kamera, pilih Izinkan, lalu tekan tombol bulat. Ikuti 3–2–1
                 dan jeda setengah detik.
               </p>
             </div>

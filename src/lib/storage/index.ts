@@ -8,21 +8,28 @@ import { driveFolderUrl } from "../urls";
 import { printPhoto } from "../print-photo";
 import type { PrintLayout } from "../print-layout";
 import { stampVideo } from "../video-server";
+import { localFrames } from "./local";
 export function storageMode(): "mock" | "google-drive" {
   const mode = process.env.STORAGE_MODE || "mock";
   if (mode !== "mock" && mode !== "google-drive")
     fail(503, "INVALID_CONFIG", "STORAGE_MODE harus mock atau google-drive.");
   return mode;
 }
-const shared = globalThis as typeof globalThis & {
-  snapstripMock?: Promise<MockBackend>;
-};
-export async function backend() {
-  if (storageMode() === "google-drive") return new GoogleDriveBackend();
-  return (shared.snapstripMock ??= MockBackend.seeded());
-}
+export { localFrames as frameStorage };
 export async function repository() {
-  return new FrameRepository(await backend());
+  return new FrameRepository(await localFrames());
+}
+
+export async function saveResult(
+  bytes: Buffer,
+  mime: string,
+  video: Buffer,
+  printLayout?: PrintLayout,
+) {
+  const mode = storageMode();
+  const store =
+    mode === "google-drive" ? new GoogleDriveBackend() : new MockBackend();
+  return saveSession(store, mode, bytes, mime, video, printLayout);
 }
 export async function saveSession(
   store: Backend,

@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import argon2 from "argon2";
+import { randomUUID } from "node:crypto";
 const password = "six123";
 const hash = await argon2.hash(password);
 export default defineConfig({
@@ -21,6 +22,7 @@ export default defineConfig({
     timeout: 120000,
     env: {
       PHOTOBOOTH_E2E: "1",
+      PHOTOBOOTH_DATA_DIR: `.qa/playwright-frames-${randomUUID()}`,
       // All fixture env is supplied here; never merge the operator's .env.local.
       __NEXT_PROCESSED_ENV: "true",
       STORAGE_MODE: "mock",

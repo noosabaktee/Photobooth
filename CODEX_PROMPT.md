@@ -9,16 +9,16 @@ Video MP4 sesi baru memakai **landscape 1440 × 1080 (4:3)**, area foto mengikut
 
 Peserta membuka `/` atau `/booth` dan langsung masuk layar ambil foto tanpa landing, galeri pilihan frame atau navbar atas. Booth mengambil template aktif dan durasi scan dari `GET /api/settings`, memuat snapshot overlay, lalu menunggu peserta menekan **Buka kamera** pada kunjungan pertama. Kamera hanya otomatis terbuka pada reload lanjutan setelah hasil sesi selesai (timer QR atau Foto lagi). Refresh biasa kembali menunggu Buka kamera. Izin kamera browser tetap diperlukan; Buka kamera tersedia sebagai retry jika perangkat/izin gagal. Peserta menekan **Mulai countdown**. Setelah foto terakhir, PNG + MP4 disimpan otomatis dan QR tampil. Sesudah timer admin habis (default 15 detik), media dibersihkan dan **halaman dimuat ulang**, kamera terbuka untuk peserta berikutnya. Browser tidak dapat mendeteksi apakah QR telah dipindai; pergantian peserta mengikuti timer atau tombol Foto lagi.
 
-Admin tetap menyimpan banyak template dan memilih **Template aktif booth** pada Pengaturan antrean booth, lalu **Simpan pengaturan**. Hanya template published boleh dipilih. `activeFrameId` disimpan bersama durasi dalam JSON privat Drive; tanpa database. Konfigurasi lama/null memakai template published pertama sebagai fallback eksplisit. Template aktif yang di-unpublish/arsip tidak diganti diam-diam: booth meminta operator memilih pengganti. Perubahan berlaku pada halaman/sesi berikutnya, tidak mengganti snapshot sesi yang sedang berlangsung. URL `?frame=...` dari peserta tidak memilih template.
+Admin tetap menyimpan banyak template dan memilih **Template aktif booth** pada Pengaturan antrean booth, lalu **Simpan pengaturan**. Hanya template published boleh dipilih. `activeFrameId` disimpan bersama durasi dalam JSON privat di disk server; tanpa database. Konfigurasi lama/null memakai template published pertama sebagai fallback eksplisit. Template aktif yang di-unpublish/arsip tidak diganti diam-diam: booth meminta operator memilih pengganti. Perubahan berlaku pada halaman/sesi berikutnya, tidak mengganti snapshot sesi yang sedang berlangsung. URL `?frame=...` dari peserta tidak memilih template.
 
 Spesifikasi alur di bagian ini menggantikan ketentuan landing/pilih frame/reset ke galeri pada bagian lama di bawah. Preview/loading/error/final, QR PNG/MP4, privasi memori, dan auth admin tetap mengikuti ketentuan lain.
 
 
 ## 0. Peran dan misi
 
-**Revisi event 23 November 2026 (menggantikan alur guest review/edit/upload manual di bawah):** Buka kamera langsung tanpa checkbox konfirmasi → tiga foto dari frame bawaan → kolase natural dan MP4 otomatis disimpan → QR folder tampil → reset browser otomatis sesudah default 15 detik. Informasi privasi tersedia di footer dan izin kamera browser tetap berlaku. Tidak ada panel nuansa atau retake guest pada alur antrean. Admin mengatur durasi scan 5–300 detik melalui JSON privat di Drive, tanpa database. Area QR cetak melanjutkan warna/sisi footer frame, dengan area tenang kontras; tiga foto tidak ditutup atau digeser. PNG yang disimpan dan ditampilkan/diunduh sama persis. Timer dimulai setelah QR terlihat, tidak berjalan pada kegagalan upload, dan tidak menghapus hasil Drive. Lihat README, kontrak API dan operations untuk implementasi terbaru.
+**Revisi event 23 November 2026 (menggantikan alur guest review/edit/upload manual di bawah):** Buka kamera langsung tanpa checkbox konfirmasi → tiga foto dari frame bawaan → kolase natural dan MP4 otomatis disimpan → QR folder tampil → reset browser otomatis sesudah default 15 detik. Informasi privasi tersedia di footer dan izin kamera browser tetap berlaku. Tidak ada panel nuansa atau retake guest pada alur antrean. Admin mengatur durasi scan 5–300 detik melalui JSON privat di disk server, tanpa database. Area QR cetak melanjutkan warna/sisi footer frame, dengan area tenang kontras; tiga foto tidak ditutup atau digeser. PNG yang disimpan dan ditampilkan/diunduh sama persis. Timer dimulai setelah QR terlihat, tidak berjalan pada kegagalan upload, dan tidak menghapus hasil Drive. Lihat README, kontrak API dan operations untuk implementasi terbaru.
 
-Kamu adalah senior full-stack engineer, frontend product designer, security-conscious backend engineer dan QA automation engineer. Implementasikan **aplikasi website Digital Photobooth siap digunakan** dari spesifikasi dalam repository ini. Hasil yang diterima harus **kode runnable** dengan tests, dokumentasi setup aktual, tanpa DB, dengan Google Drive untuk file final & metadata frame admin. Jangan hanya merangkum pekerjaan, membuat mockup statis, atau memberi instruksi manual menggantikan implementasi.
+Kamu adalah senior full-stack engineer, frontend product designer, security-conscious backend engineer dan QA automation engineer. Implementasikan **aplikasi website Digital Photobooth siap digunakan** dari spesifikasi dalam repository ini. Hasil yang diterima harus **kode runnable** dengan tests, dokumentasi setup aktual, tanpa DB, dengan Google Drive untuk hasil sesi dan disk server untuk metadata frame admin. Jangan hanya merangkum pekerjaan, membuat mockup statis, atau memberi instruksi manual menggantikan implementasi.
 
 Baca **seluruh** `docs/` dan `AGENTS.md` sebelum coding. Gunakan gambar `references/reference-01-web-photobooth.png`, `reference-02-event-strips.png` dan `reference-03-gingham-birthday.png` sebagai moodboard saja. Dilarang menyalin merek/foto orang dari referensi ke halaman production.
 
@@ -27,7 +27,7 @@ Baca **seluruh** `docs/` dan `AGENTS.md` sebelum coding. Gunakan gambar `referen
 - Pilih cara paling sederhana yang aman dan bekerja untuk MVP.
 - Backend menggunakan Next.js App Router Route Handlers (Node runtime); kamera, preview, komposisi gambar dilakukan di browser.
 - Database **nol**: tidak ada SQL, NoSQL, Redis, ORM, persisten session server, atau auth provider yang bergantung pada DB.
-- **Admin-managed frame** harus benar-benar tersimpan di Google Drive (overlay PNG transparan + thumbnail + file konfigurasi JSON per template).
+- **Admin-managed frame** harus benar-benar tersimpan di disk privat server (overlay PNG transparan + thumbnail + file konfigurasi JSON per template).
 - **Foto user final** harus di-upload ke folder Google Drive terpisah. Link Drive public-read hanya untuk tiap foto final; **frame/config tidak harus public**.
 - QR langsung berisi `webViewLink` / view URL Google Drive hasil upload yang telah diuji permission-nya. Bukan QR ke halaman riwayat, bukan link data URL, bukan QR dummy.
 - Menutup / refresh halaman menghapus state QR lokal. Foto **tetap** ada di Drive kecuali operator menghapus manual.
@@ -71,7 +71,7 @@ Konfigurasi versi sesuai rilis stabil dan kompatibilitas aktual; jangan mengunci
 - `/admin/frames/new` dan `/admin/frames/[id]/edit`: upload PNG overlay transparan, deteksi dimensi, tambahkan 1..6 slot, drag/resize slot WYSIWYG dengan koordinat normalized, urutan slot, zoom/crop alignment, optional cornerRadius, preview menggunakan placeholder foto buatan sendiri, panel JSON atau controls yang aman, save draft, publish setelah validasi.
 - Saat user memilih frame, **fetch blob overlay yang dipilih ke state memori client** dan gunakan blob tersebut sampai export selesai (jangan fetch ulang overlay saat render). Saat mengganti PNG sebuah frame, jangan memutus pengguna di tengah sesi: gunakan ID/frame version immutable dan snapshot aset di client; jangan langsung hapus versi lama. Publish/update mengubah versi; sesi yang terlanjur memilih frame boleh selesai dengan snapshot lama tanpa overlay 404. Dokumentasikan strategi versi dan gunakan implementasi yang masuk akal.
 - `/admin` dilindungi di server. Semua API write/admin metadata dijaga auth dan origin check. Tidak ada credential/admin secret pada `NEXT_PUBLIC_*`.
-- CRUD frame memanggil Drive via server. Frame draft tidak muncul pada gallery publik. Frame public boleh di-cache dengan invalidasi atau TTL singkat.
+- CRUD frame mengakses disk privat via server. Frame draft tidak muncul pada gallery publik. Frame public boleh di-cache dengan invalidasi atau TTL singkat.
 
 ## 3. Google Drive wajib berfungsi tanpa DB
 
@@ -80,18 +80,21 @@ Gunakan **OAuth 2.0 user account** khusus operator dengan offline refresh token 
 Folder konsep:
 
 ```
-PHOTOBOOTH_ROOT/               # dibuat oleh app OAuth
-  frames/                      # overlay, thumbnail, JSON (private)
-    <frame-id>.json
-    <frame-id>-v<version>.png
-    <frame-id>-v<version>-thumb.webp
-  photos/                      # final PNG dari guest
-    <date>-<random>.png
+Disk privat: PHOTOBOOTH_DATA_DIR/frames/
+  <frame-id>.json
+  <asset-id>.png
+  <asset-id>.webp
+  kiosk-settings.json
+
+Google Drive: PHOTOBOOTH_ROOT/photos/
+  Hoya-Hoya-<date>-<uuid>/
+    kolase.png
+    boomerang.mp4
 ```
 
-Catatan: file gambar contoh dalam folder proyek bukan frame produksi. Paket ini **sudah menyertakan 3 overlay PNG transparan original, thumbnail, dan file local seed `examples/starter-frames/starter-frames.json` (4 foto pink, 4 foto vintage, 6 foto mint)**. Gunakan aset tersebut untuk mode demo dan testing tanpa perlu merekayasa file contoh lagi. Perlu diingat format starter-frames.json adalah manifest asset lokal (memakai `overlayPath`), bukan JSON metadata Drive final; jika perlu, sediakan script import/seed yang meng-upload overlay ke Drive dan mengubah path menjadi `fileId` sebelum dipublish. Admin juga bisa upload template desain barunya.
+Catatan: file gambar contoh dalam folder proyek bukan frame produksi. Paket ini **sudah menyertakan 3 overlay PNG transparan original, thumbnail, dan file local seed `examples/starter-frames/starter-frames.json` (4 foto pink, 4 foto vintage, 6 foto mint)**. Gunakan aset tersebut untuk mode demo dan testing tanpa perlu merekayasa file contoh lagi. Perlu diingat format starter-frames.json adalah manifest asset lokal (memakai `overlayPath`), berbeda dari metadata lokal yang memakai ID aset. Inisialisasi disk menyalin overlay dan menyimpan metadata sebelum dipublish. Admin juga bisa upload template desain barunya.
 
-**Pola metadata per-frame**, bukan satu manifest JSON global: list file `<uuid>.json` dalam Drive, fetch/parse terbatasi secara paralel, validasi pakai Zod, hanya tampilkan `status=published` untuk publik. Jangan mengandalkan append/overwrite satu JSON global tanpa concurrency control. Untuk operasi edit, update hanya JSON frame tersebut; edit dan remove harus handle aset lama secara aman. Untuk penghapusan, soft unpublish lebih dulu dan proteksi sesi aktif; penghapusan permanen boleh admin lakukan sesudah konfirmasi dengan warning.
+**Pola metadata per-frame**, bukan satu manifest JSON global: list file `<uuid>.json` di disk server, fetch/parse terbatasi secara paralel, validasi pakai Zod, hanya tampilkan `status=published` untuk publik. Jangan mengandalkan append/overwrite satu JSON global tanpa concurrency control. Untuk operasi edit, update hanya JSON frame tersebut; edit dan remove harus handle aset lama secara aman. Untuk penghapusan, soft unpublish lebih dulu dan proteksi sesi aktif; penghapusan permanen boleh admin lakukan sesudah konfirmasi dengan warning.
 
 **Upload foto akhir**:
 
@@ -148,7 +151,7 @@ Buat orisinal: palette mint/teal & blush pink + cream, typography modern, respon
 
 1. **Scaffold** Next.js + TS strict + Tailwind + test dependencies, scripts, folder layout, initial docs.
 2. **Public UI** landing, gallery + select frame, camera capture hook, retake, layout renderer, results.
-3. **Storage adapter** with mock and real Google Drive, OAuth setup, folders, frame JSON, photo upload/sharing.
+3. **Storage** with private local frame files and mock or Google Drive session results, including OAuth setup and sharing.
 4. **Admin auth & management** login, CRUD, drag/resize frame builder, publish/unpublish, preview, validation.
 5. **QR & polish** reliable success flow, error states, accessible responsive UI, privacy notice, complete assets.
 6. **Tests & fixes** lint, ts check, unit, E2E, production build. Resolve failures.
@@ -163,7 +166,7 @@ Gunakan command tool untuk mengecek repo setelah setiap tahap; catat hasil di im
 - [ ] Kamera bekerja dengan permission flow atau fallback upload file untuk pengujian.
 - [ ] User bisa capture sebanyak jumlah slot frame, retake, preview dan PNG export final.
 - [ ] Admin dapat login/logout, upload PNG transparan, define slots, save, publish/unpublish, edit, delete.
-- [ ] Admin frame tersimpan lintas restart via Google Drive pada real storage mode, tidak ada database.
+- [ ] Admin frame tersimpan lintas restart di disk privat server pada kedua mode, tidak ada database.
 - [ ] Public gallery hanya frame published; frame baru muncul tanpa redeploy (modulo TTL singkat yang didokumentasikan).
 - [ ] Output final di-upload ke Google Drive pada real storage mode dan share link anyone-reader dengan izin benar; error jika sharing gagal.
 - [ ] QR tampil dari `webViewLink` nyata; user HP dapat memindai dan membuka link di incognito.

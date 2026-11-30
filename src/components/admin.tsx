@@ -157,9 +157,8 @@ export function Dashboard({ mode }: { mode: string }) {
       </div>
       {mode === "mock" && (
         <p className="demo-label">
-          DEMO · Perubahan frame disimpan di memori server dan hilang saat
-          restart. Foto final tidak disimpan. Aktifkan google-drive untuk
-          penyimpanan riil.
+          DEMO · Bingkai dan pengaturan tersimpan di server website. Hasil sesi
+          tersedia untuk unduhan lokal.
         </p>
       )}
       <div className="admin-stats">

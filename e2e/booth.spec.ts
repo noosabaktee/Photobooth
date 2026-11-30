@@ -532,7 +532,7 @@ test("verified QR and printed PNG match; timer starts on QR display and resets a
   await expect(photo).toHaveCount(0);
   await expect(page.locator(".qr")).toHaveCount(0);
   await expect(
-    page.getByText("Template acara: Mint Party.", { exact: false }),
+    page.getByText("Bingkai sesi ini · Mint Party", { exact: true }),
   ).toBeVisible();
   // Return to the real clock before interacting with the next guest's session.
   await page.clock.resume();

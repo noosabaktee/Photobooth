@@ -1,4 +1,5 @@
 import { it, expect, vi } from "vitest";
+import { randomBytes } from "node:crypto";
 vi.mock("@/lib/video-server", () => ({
   stampVideo: vi.fn(async (bytes: Buffer) =>
     Buffer.concat([Buffer.from("stamped:"), bytes]),
@@ -6,7 +7,7 @@ vi.mock("@/lib/video-server", () => ({
 }));
 import sharp from "sharp";
 import jsQR from "jsqr";
-import { printPhoto } from "@/lib/print-photo";
+import { DRIVE_PHOTO_BYTES, printPhoto } from "@/lib/print-photo";
 import { MockBackend } from "@/lib/storage/mock";
 import { SettingsRepository } from "@/lib/storage/settings";
 import { FrameRepository } from "@/lib/storage/repository";
@@ -307,18 +308,22 @@ it("print footer QR decodes to the exact folder; all original pixels are preserv
   );
 });
 
-it("Drive PNG, response preview and printed QR are the same final bytes", async () => {
+it("Drive PNG fits 1 MB and its exact bytes and QR are returned for preview", async () => {
   const store = new MockBackend();
   store.share = async (id) => ({
     viewUrl: `https://drive.google.com/drive/folders/${id}?usp=sharing`,
     downloadUrl: null,
   });
   store.assertPublic = async () => {};
-  const photo = await sharp({
-    create: { width: 600, height: 1000, channels: 3, background: "#99bbaa" },
+  const pixels = randomBytes(600 * 1000 * 3);
+  // Model a detailed photo with the solid footer of an actual frame.
+  pixels.fill(235, 600 * 950 * 3);
+  const photo = await sharp(pixels, {
+    raw: { width: 600, height: 1000, channels: 3 },
   })
     .png()
     .toBuffer();
+  expect(photo.length).toBeGreaterThan(DRIVE_PHOTO_BYTES);
   const result = await saveSession(
     store,
     "google-drive",
@@ -329,6 +334,7 @@ it("Drive PNG, response preview and printed QR are the same final bytes", async 
   if (result.mode !== "google-drive")
     throw new Error("Expected verified result");
   const file = [...store.files.values()].find((f) => f.name === "kolase.png")!;
+  expect(file.bytes.length).toBeLessThanOrEqual(1_000_000);
   expect(Buffer.from(result.photoDataUrl.split(",")[1], "base64")).toEqual(
     file.bytes,
   );
@@ -344,7 +350,15 @@ it("Drive PNG, response preview and printed QR are the same final bytes", async 
     result.viewUrl,
     undefined,
   );
+  const { width, height } = await sharp(file.bytes).metadata();
+  const footerHeight = Math.ceil(height / 4);
   const { data, info } = await sharp(file.bytes)
+    .extract({
+      left: 0,
+      top: height - footerHeight,
+      width,
+      height: footerHeight,
+    })
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });

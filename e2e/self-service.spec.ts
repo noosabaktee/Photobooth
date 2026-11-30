@@ -1,6 +1,45 @@
 import { test, expect } from "@playwright/test";
 import { installCamera, takePhotos } from "./camera-helper";
 
+test("booth shows a centered loader until the frame is ready", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/settings", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/booth");
+    const loader = page
+      .getByRole("status")
+      .filter({ hasText: "Memuat template booth" });
+    await expect(loader).toBeVisible();
+    const strip = loader.locator(".booth-loading-strip");
+    await expect(strip).toHaveCSS("animation-name", "service-float");
+    await page.screenshot({ path: ".qa/booth-loading-desktop.png" });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(strip).toHaveCSS("animation-name", "none");
+    const box = (await strip.boundingBox())!;
+    expect(box.x + box.width / 2).toBeCloseTo(160, 0);
+    expect(box.y).toBeGreaterThan(150);
+    expect(box.y + box.height).toBeLessThan(500);
+    await page.screenshot({ path: ".qa/booth-loading-mobile.png" });
+    release();
+    await expect(loader).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Buka kamera", exact: true }),
+    ).toBeEnabled();
+  } finally {
+    release();
+  }
+});
+
 test("self-service help supports keyboard and motion follows guest preferences", async ({
   page,
 }) => {

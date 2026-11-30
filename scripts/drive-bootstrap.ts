@@ -41,19 +41,17 @@ async function folder(name: string, parent?: string) {
     );
   return id;
 }
-const root = await folder("PHOTOBOOTH_ROOT"),
-  frames = await folder("frames", root),
-  photos = await folder("photos", root);
+const root = await folder("PHOTOBOOTH_ROOT");
+const photos = await folder("photos", root);
 if (process.argv.includes("--save-env")) {
   await saveLocalEnv({
     GOOGLE_DRIVE_ROOT_FOLDER_ID: root,
-    GOOGLE_DRIVE_FRAMES_FOLDER_ID: frames,
     GOOGLE_DRIVE_PHOTOS_FOLDER_ID: photos,
   });
   console.log(
-    "Folder Drive privat siap. Ketiga folder ID disimpan di .env.local.",
+    "Folder hasil Drive privat siap. Root dan photos ID disimpan di .env.local.",
   );
 } else
   console.log(
-    `GOOGLE_DRIVE_ROOT_FOLDER_ID=${root}\nGOOGLE_DRIVE_FRAMES_FOLDER_ID=${frames}\nGOOGLE_DRIVE_PHOTOS_FOLDER_ID=${photos}\nFolder tetap private. Simpan ID di environment.`,
+    `GOOGLE_DRIVE_ROOT_FOLDER_ID=${root}\nGOOGLE_DRIVE_PHOTOS_FOLDER_ID=${photos}\nFolder tetap private. Simpan ID di environment.`,
   );

@@ -1,4 +1,28 @@
-# Implementation status - 27 November 2026
+# Implementation status - 30 November 2026
+
+## 30 November 2026 - animasi persiapan booth
+
+- Loader di tengah area booth menampilkan strip foto, kilau, dan bar bergerak selama pemuatan bingkai. Status dibacakan melalui `role="status"`. Ilustrasi bersifat dekoratif dan mengikuti preferensi reduced motion serta tombol animasi.
+- Loader hilang ketika kamera siap dibuka. Jika bingkai gagal dimuat, pengguna dapat mencoba lagi. Preview desktop 1366x768 dan HP 320x568 diperiksa dengan respons bingkai yang ditahan di tes browser.
+- PASS: format, lint, typecheck, build produksi, 73 tes unit dan integrasi, serta tiga skenario Chromium untuk loading, pemulihan error, dan preferensi animasi.
+
+## 30 November 2026 - bingkai dan pengaturan di disk website
+
+- Semua route bingkai dan pengaturan memakai `LocalFrameStorage` di `PHOTOBOOTH_DATA_DIR/frames` pada kedua mode. PNG, thumbnail, revisi dan JSON privat tersedia lintas restart. Folder data baru dipasang atomik dan berisi tiga bingkai bawaan. Upload hasil tetap memakai adapter Drive atau demo sesuai `STORAGE_MODE`.
+- Impor read-only lokal dari Drive berhasil untuk tiga bingkai dan pengaturan timer 15 detik. Copy mempertahankan UUID frame, status, revisi, dan riwayat aset. Pengaturan lama memakai pemilihan default. Tidak ada sesi hasil yang diunggah dalam migrasi.
+- `frames:migrate-drive` menyiapkan folder terpisah sebelum dipasang dan menolak penimpaan koleksi lokal. Panduan deploy mencatat direktori persisten, backup, dan cara impor pada server produksi. Tes route memeriksa PNG publik pada mode Drive tanpa kredensial. PASS: format, lint, typecheck/build produksi, 73/73 unit/integrasi dan tujuh skenario browser terarah. Uji `next start` membaca konfigurasi dan PNG impor lokal dalam mode google-drive tanpa OAuth. Data runtime dikecualikan dari trace build. Tes ulang QR lulus setelah fixture PNG memakai footer polos. Kamera lanjutan menunggu loading frame selesai dan reset timer dijalankan satu kali. Migrasi hanya dijalankan pada workspace lokal, deployment produksi belum dilakukan.
+
+## 30 November 2026 - dekorasi latar Hoya-Hoya Days
+
+- Rute `/` dan `/booth` memakai backdrop CSS bernuansa Kalbe Morinaga Indonesia. Pola titik, gelombang mint dan krem, strip foto ilustratif, dan aksen merah menghias tepi layar.
+- Dekorasi berada di belakang kontrol dan media, tidak menangkap input, dan tersembunyi dari pembaca layar. Layar ringkas memakai desain yang lebih ringan. Gerak dekorasi mengikuti preferensi reduced motion dan tombol animasi booth.
+- Preview desktop dan HP diperiksa dengan kamera sintetis. Posisi strip pada desktop sempit disesuaikan setelah pemeriksaan visual. PASS: format, lint, typecheck, build, 71 tes unit/integrasi dalam dua run dan delapan skenario browser terarah dalam dua run (satu viewport diuji ulang). Delapan tes video lulus sendiri setelah run pertama berbenturan dengan direktori sementara FFmpeg dari tes browser. Verifikasi browser mencakup tampilan tanpa scroll, QR, dan pengaturan animasi.
+
+## 29 November 2026 - tema KMI, tombol shutter, dan batas kolase Drive
+
+- Layar booth menampilkan identitas Hoya-Hoya Days dan Kalbe Morinaga Indonesia. Palet, latar kamera, dan status kotak jepretan diperbarui. Tombol mulai menggunakan shutter bulat dengan nama aksesibel dan umpan balik tekan.
+- PNG final untuk Drive dibatasi 1.000.000 byte setelah QR ditambahkan. Kolase yang terlalu besar diperkecil secara proporsional sebelum upload. Preview dan unduhan memakai byte yang sama dengan file Drive. Validasi batas request dan batas MP4 tetap terpisah.
+- Regresi penyimpanan memakai gambar sintetis di atas 1 MB dan memeriksa batas file, kecocokan byte respons, serta QR folder. PASS: format, lint, typecheck, production build, 71/71 unit/integration, dan 12 skenario browser terarah setelah memperbarui tes yang masih memakai label bingkai lama. Shutter bulat dan tata letak tanpa scroll diuji di sembilan viewport. Preview desktop 1366x768 dan HP 320x568 diperiksa visual. Tes penyimpanan memakai adapter mock.
 
 ## 27 November 2026 - kartu video kompak dan thumbnail landscape (selesai)
 

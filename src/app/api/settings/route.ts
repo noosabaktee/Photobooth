@@ -1,5 +1,5 @@
 import { api, AppError, fail } from "@/lib/errors";
-import { backend } from "@/lib/storage";
+import { frameStorage } from "@/lib/storage";
 import { SettingsRepository } from "@/lib/storage/settings";
 import { FrameRepository } from "@/lib/storage/repository";
 import { publicFrame } from "@/lib/schema";
@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET() {
   return api(async () => {
-    const store = await backend();
+    const store = await frameStorage();
     const { scanSeconds, activeFrameId } = await new SettingsRepository(
       store,
     ).get();
