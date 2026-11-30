@@ -1,11 +1,14 @@
 # Implementation status - 30 November 2026
 
+<<<<<<< HEAD
 ## 30 November 2026 - animasi persiapan booth
 
 - Loader di tengah area booth menampilkan strip foto, kilau, dan bar bergerak selama pemuatan bingkai. Status dibacakan melalui `role="status"`. Ilustrasi bersifat dekoratif dan mengikuti preferensi reduced motion serta tombol animasi.
 - Loader hilang ketika kamera siap dibuka. Jika bingkai gagal dimuat, pengguna dapat mencoba lagi. Preview desktop 1366x768 dan HP 320x568 diperiksa dengan respons bingkai yang ditahan di tes browser.
 - PASS: format, lint, typecheck, build produksi, 73 tes unit dan integrasi, serta tiga skenario Chromium untuk loading, pemulihan error, dan preferensi animasi.
 
+=======
+>>>>>>> d99421056f078bbacad9ca6484c495f4f98f347b
 ## 30 November 2026 - bingkai dan pengaturan di disk website
 
 - Semua route bingkai dan pengaturan memakai `LocalFrameStorage` di `PHOTOBOOTH_DATA_DIR/frames` pada kedua mode. PNG, thumbnail, revisi dan JSON privat tersedia lintas restart. Folder data baru dipasang atomik dan berisi tiga bingkai bawaan. Upload hasil tetap memakai adapter Drive atau demo sesuai `STORAGE_MODE`.
